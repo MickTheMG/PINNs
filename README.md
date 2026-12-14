@@ -181,4 +181,4 @@ Open any notebook and choose **Run All**. Training on CPU takes several minutes 
 ---
 
 
-        ⭐ If you find this useful, consider starring the repository.
+    ⭐ If you find this useful, consider starring the repository.
