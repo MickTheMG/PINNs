@@ -1,0 +1,9 @@
+data/
+runs/
+mlruns/
+visem_yolo/
+models/
+notebooks/
+.git/
+__pycache__/
+.venv/

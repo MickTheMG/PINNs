@@ -1,0 +1,67 @@
+seed: 42
+paths:
+  data: data
+  runs: runs/2026-12-14-yolov8n-detector-01-test
+  mlruns: mlruns
+  yolo_dataset: visem_yolo
+  gt_mot: runs/2026-12-14-yolov8n-detector-01-test/gt_mot
+  manifest_pairs: runs/2026-12-14-yolov8n-detector-01-test/manifest_pairs.yaml
+  manifest_split: runs/2026-12-14-yolov8n-detector-01-test/manifest_split.yaml
+  dataset_info: runs/2026-12-14-yolov8n-detector-01-test/dataset_info.yaml
+device: auto
+smoke:
+  enabled: true
+  max_sequences: 2
+  max_frames: 200
+  detector_epochs: 2
+dataset:
+  raw_dir: data/VISEM-Tracking/VISEM_Tracking_Train_v4/Train
+  video_dir: data/VISEM-Tracking/visem-extracted-30s-selected-20-videos-excluding-first-30s/visem-extracted-30s-selected-20-videos-excluding-first-30s
+  acquisition:
+    fps: null
+    um_per_px: null
+detector:
+  model: yolov8n.pt
+  epochs: 100
+  imgsz: 640
+  batch: 16
+  manifest: runs/2026-12-14-yolov8n-detector-01-test/detector.yaml
+  hyp:
+    lr0: 0.01
+trackers:
+- name: bytetrack
+  kind: ultralytics
+  params:
+    tracker: bytetrack.yaml
+- name: botsort_no_reid
+  kind: ultralytics
+  params:
+    tracker: botsort.yaml
+    with_reid: false
+evaluation:
+  split: val
+  metrics:
+  - HOTA
+  - DetA
+  - AssA
+  - IDF1
+  - MOTA
+  - IDSW
+kinematics:
+  metrics:
+  - VCL
+  - VSL
+  - VAP
+  - LIN
+  - ALH
+  - BCF
+  distance: wasserstein1d
+stats:
+  bootstrap_samples: 10000
+  test: wilcoxon
+  alpha: 0.05
+mlflow:
+  tracking_uri: mlruns
+  detector_experiment: 2026-12-14-yolov8n-detector-01-test
+  tracker_experiment_prefix: 2026-12-14-yolov8n-detector-01-test
+experiment: 2026-12-14-yolov8n-detector-01-test
