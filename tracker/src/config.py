@@ -53,3 +53,8 @@ def resolve_device(requested):
 
 def is_smoke(cfg):
     return bool(cfg.get("smoke", {}).get("enabled", False))
+
+def frame_limit(cfg):
+    if not is_smoke(cfg):
+        return None
+    return int(cfg["smoke"]["max_frames"])

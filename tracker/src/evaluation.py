@@ -6,7 +6,7 @@ import yaml
 
 import numpy as np
 
-from .config import project_path
+from .config import project_path, frame_limit
 from .pipeline import limit_sequences
 
 
@@ -78,16 +78,20 @@ def _prepare_tree(cfg, root, seq_ids, trackers, info):
     bench = f"visem-{cfg['evaluation']['split']}"
     gt_root = project_path(cfg, cfg["paths"]["gt_mot"])
     tracks_root = project_path(cfg, cfg["paths"]["runs"], "tracks")
+
+    limit = frame_limit(cfg)
+
     for sid in seq_ids:
         seq_dir = root / "gt" / bench / sid
         (seq_dir / "gt").mkdir(parents=True, exist_ok=True)
-        _link(gt_root / f"{sid}.txt", seq_dir / "gt" / "gt.txt")
+        _place_gt(gt_root / f"{sid}.txt", seq_dir / "gt" / "gt.txt", limit)
+        seq_len = info[sid]["n_frames"] if limit is None else min(info[sid]["n_frames"], limit)
         parser = configparser.ConfigParser()
         parser["Sequence"] = {
             "name": sid,
             "imDir": "img1",
             "frameRate": str(info[sid]["fps"] or 50),
-            "seqLength": str(info[sid]["n_frames"]),
+            "seqLength": str(seq_len),
             "imWidth": str(info[sid]["width"]),
             "imHeight": str(info[sid]["height"]),
             "imExt": ".jpg",
@@ -120,3 +124,18 @@ def _log_metrics(cfg, combined):
         mlflow.set_experiment(f"{cfg['mlflow']['tracker_experiment_prefix']}_{row['tracker']}")
         with mlflow.start_run(run_name="trackeval"):
             mlflow.log_metrics({m: float(row[m]) for m in cfg["evaluation"]["metrics"]})
+
+
+def _place_gt(src, dst, limit):
+    if dst.is_symlink() or dst.exists():
+        dst.unlink()
+
+    if limit is None:
+        dst.symlink_to(src.resolve())
+        return
+
+    kept = [line for line in src.read_text(encoding="utf-8").splitlines()
+            if int(line.split(",", 1)[0]) <= limit
+    ]
+
+    dst.write_text("\n".join(kept) + ("\n" if kept else ""), encoding="utf-8")

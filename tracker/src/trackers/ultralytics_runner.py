@@ -5,14 +5,14 @@ import yaml
 from ultralytics import YOLO
 from ultralytics.utils import ROOT
 
-from ..config import is_smoke, project_path
+from ..config import project_path, frame_limit
 from .base import write_mot
 
 
 def run_ultralytics(cfg, tracker_cfg, seq_ids, pairs, weights, device, out_dir):
     tracker_yaml = _prepare_tracker_yaml(cfg, tracker_cfg)
     model = YOLO(weights)
-    max_frames = cfg["smoke"]["max_frames"] if is_smoke(cfg) else None
+    max_frames = frame_limit(cfg)
     result = {}
     for sid in seq_ids:
         source = _sorted_images(pairs[sid]["images"])

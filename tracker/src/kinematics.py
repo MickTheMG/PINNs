@@ -4,7 +4,7 @@ import pandas as pd
 import yaml
 from scipy.stats import wasserstein_distance
 
-from .config import project_path
+from .config import project_path, frame_limit
 from .pipeline import limit_sequences
 
 
@@ -15,14 +15,20 @@ def analyze_kinematics(cfg):
     gt_root = project_path(cfg, cfg["paths"]["gt_mot"])
     tracks_root = project_path(cfg, cfg["paths"]["runs"], "tracks")
     rows = []
+
+    limit = frame_limit(cfg)
     for sid in seq_ids:
         fps = info[sid]["fps"] or 50
-        gt_table = _metric_table(_load_tracks(gt_root / f"{sid}.txt"), fps)
+        
+        gt_table = _metric_table(_load_tracks(gt_root / f"{sid}.txt", limit), fps)
+
         for tracker_cfg in cfg["trackers"]:
             track_file = tracks_root / tracker_cfg["name"] / f"{sid}.txt"
             if not track_file.exists():
                 continue
-            pred_table = _metric_table(_load_tracks(track_file), fps)
+
+            pred_table = _metric_table(_load_tracks(track_file, limit), fps)   
+
             for metric in cfg["kinematics"]["metrics"]:
                 if len(gt_table[metric]) and len(pred_table[metric]):
                     rows.append({
@@ -44,11 +50,13 @@ def analyze_kinematics(cfg):
     return {"rows": len(df)}
 
 
-def _load_tracks(path):
+def _load_tracks(path, limit):
     tracks = {}
     for line in open(path, encoding="utf-8"):
         parts = line.strip().split(",")
         frame = int(parts[0])
+        if limit is not None and frame > limit:
+            continue
         left, top, width, height = (float(v) for v in parts[2:6])
         tracks.setdefault(int(parts[1]), []).append((frame, left + width / 2, top + height / 2))
     for points in tracks.values():

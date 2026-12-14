@@ -131,7 +131,7 @@ def build_yolo_dataset(cfg, pairs, split):
         "path": str(root.resolve()),
         "train": "images/train",
         "val": "images/val",
-        "names": {0: "sperm"},
+        "names": {0: "sperm", 1: "cluster", 2: "small_or_pinhead"},
     })
     return data_yaml
 
